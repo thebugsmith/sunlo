@@ -6,7 +6,7 @@ const $$ = (s) => [...document.querySelectorAll(s)];
 
 // Bump together with the ?v= in index.html whenever js, css or a recorded line
 // changes, so Cloudflare cannot answer with yesterday's file.
-const ASSET_V = "7";
+const ASSET_V = "8";
 
 const CFG = {
   silenceMs: 1400,      // stop after this much quiet, once speech started
@@ -231,7 +231,15 @@ function pickLang(r) {
 }
 
 /* ------------------------------------------------------------ history */
-const HIST_RE = /(my|past|previous|old)\s+(complaints?|reports?|grievances?)|complaints?\s+(list|history)|show.*(my|past).*complaints?|என்\s*புகார்|புகார்\s*பட்டியல்|पिछली\s*शिकायत|मेरी\s*शिकायत/i;
+/* "Show my past complaints" opens the list. "My complaint is there is no water"
+   must not: the singular noun is how people start a complaint. So the bare form
+   needs the plural, or an explicit ask verb, and the sentence has to be short. */
+const HIST_RE = /(show|list|see|open|view|display|what are)\b[^.]{0,40}\b(complaints?|grievances?|reports?|history)\b|(my|past|previous|old|earlier)\s+(complaints|grievances|reports)\b|complaints?\s+(list|history)|புகார்\s*பட்டியல்|पिछली\s*शिकायत|मेरी\s*शिकायतें/i;
+function isHistoryAsk(t) {
+  const s = String(t || "").trim();
+  if (!s || !HIST_RE.test(s)) return false;
+  return s.split(/\s+/).length <= 9;     // a request is short, a complaint is not
+}
 
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -446,7 +454,7 @@ async function doComplaint() {
     card("complaint", true);
     return;
   }
-  if (HIST_RE.test(r.transcript)) return openHistory();   // "show my complaints"
+  if (isHistoryAsk(r.transcript)) return openHistory();   // "show my complaints"
   return structureAndConfirm(r.transcript);
 }
 
@@ -781,7 +789,7 @@ function boot() {
 
   $("#give-access").onclick = giveAccess;
   $("#my-complaints").onclick = openHistory;
-  $("#hist-back").onclick = () => { resetAll(); startFlow(); };
+  $("#hist-mic").onclick = () => { resetAll(); startFlow(); };   // mic on the history page
   $("#start").onclick = () => { $("#start").disabled = true; startFlow(); };
   $("#name-ok").onclick = () => acceptName($("#name-input").value.trim() || S.profile.name);
   $("#name-retry").onclick = () => { card("name", false); doName(); };

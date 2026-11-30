@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#fbf6ef">
 <title>Chennai PGR Voice</title>
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="stylesheet" href="/style.css?v=7">
+<link rel="stylesheet" href="/style.css?v=8">
 </head>
 <body>
 
@@ -133,14 +133,19 @@
 
 <!-- 4. history -->
 <section id="screen-history" class="hide">
-  <div class="topbar">
-    <span class="pill">MINE</span>
-    <span class="step" id="hist-count"></span>
+  <div class="hist-head">
+    <div class="topbar">
+      <span class="pill">MINE</span>
+      <span class="step" id="hist-count"></span>
+    </div>
+    <button id="hist-mic" class="orb-btn small" aria-label="File a new complaint">
+      <svg viewBox="0 0 24 24" width="38" height="38" aria-hidden="true">
+        <path fill="currentColor" d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V22h2v-3.08A7 7 0 0 0 19 12h-2Z"/>
+      </svg>
+    </button>
+    <p class="state center" id="hist-empty"></p>
   </div>
-  <h2>Your complaints</h2>
-  <ul id="hist-list" class="hist"></ul>
-  <p class="state" id="hist-empty"></p>
-  <button id="hist-back" class="primary wide" style="margin-top:12px">New complaint</button>
+  <ul id="hist-list" class="hist scroll"></ul>
 </section>
 
 <!-- 5. done -->
@@ -153,7 +158,7 @@
   <button id="again" class="primary big wide">New complaint</button>
 </section>
 
-<script src="/intent.js?v=7"></script>
-<script src="/app.js?v=7"></script>
+<script src="/intent.js?v=8"></script>
+<script src="/app.js?v=8"></script>
 </body>
 </html>
