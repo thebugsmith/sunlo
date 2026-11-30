@@ -1,8 +1,8 @@
 /* Shell + audio cache. Shell files are network-first so a deploy lands on the
    next load; audio is cache-first because the files are content-addressed by
    prompt id and never change. */
-const SHELL = "pgr-shell-v13";
-const FILES = ["/", "/index.html", "/app.js?v=11", "/intent.js?v=11", "/style.css?v=11", "/manifest.webmanifest", "/prompts.json"];
+const SHELL = "pgr-shell-v14";
+const FILES = ["/", "/index.html", "/app.js?v=12", "/intent.js?v=12", "/style.css?v=12", "/manifest.webmanifest", "/prompts.json"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(SHELL).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));

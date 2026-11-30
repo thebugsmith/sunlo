@@ -6,7 +6,7 @@ const $$ = (s) => [...document.querySelectorAll(s)];
 
 // Bump together with the ?v= in index.html whenever js, css or a recorded line
 // changes, so Cloudflare cannot answer with yesterday's file.
-const ASSET_V = "11";
+const ASSET_V = "12";
 
 /* A phone knows where it stands. A computer asks wifi, which is a city block
    or a city out, and often says nothing at all, so the street step has to
@@ -191,7 +191,7 @@ function listen(opts = {}) {
         const r = await stt(blob, opts.mode, opts.lang);
         // the mic sometimes catches the tail of our own speaker: drop a transcript
         // that is mostly the line we just said, and listen once more
-        if (wordOverlap(r.transcript, S.lastSpoken) > 0.55 && !opts._retry) {
+        if (!opts.noEcho && !opts._retry && isEcho(r.transcript, S.lastSpoken)) {
           return resolve(await listen({ ...opts, _retry: true }));
         }
         // "change the language to tamil", said at any step that expects a short
@@ -238,16 +238,20 @@ async function ask(id, opts = {}) {
   return listen(opts);
 }
 
-/* word overlap, used to spot our own voice leaking into the microphone */
+/* Spot our own voice leaking into the microphone. A short answer is never an
+   echo: "Tamil", "yes", "two" are real replies that happen to be words from the
+   question just asked, and the old min() ratio scored those as a perfect match,
+   which chewed through the language answer three or four times. An echo repeats
+   most of the line we said, so measure how much of that line came back. */
 function words(t) {
   return (t || "").toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, " ").split(/\s+/).filter((w) => w.length > 1);
 }
-function wordOverlap(a, b) {
-  const A = new Set(words(a)), B = new Set(words(b));
-  if (!A.size || !B.size) return 0;
+function isEcho(said, spoken) {
+  const A = new Set(words(said)), B = new Set(words(spoken));
+  if (A.size < 3 || !B.size) return false;
   let hit = 0;
   for (const w of A) if (B.has(w)) hit++;
-  return hit / Math.min(A.size, B.size);
+  return hit / B.size > 0.35;
 }
 
 /* one small LLM call for the short answers rules get wrong */
@@ -442,11 +446,11 @@ async function startFlow() {
   if (!S.lang) {                        // asked once per device, then remembered
     stepLabel(1, 5);
     await say("P00_LANG", "en");
-    let r = await listen({ mode: "transcribe" });
+    let r = await listen({ mode: "transcribe", noEcho: true });
     let lang = pickLang(r);
     if (!lang) {
       await say("P00_LANG", "en");
-      r = await listen({ mode: "transcribe" });
+      r = await listen({ mode: "transcribe", noEcho: true });
       lang = pickLang(r);
     }
     S.lang = lang || "en";
