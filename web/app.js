@@ -6,7 +6,7 @@ const $$ = (s) => [...document.querySelectorAll(s)];
 
 // Bump together with the ?v= in index.html whenever js, css or a recorded line
 // changes, so Cloudflare cannot answer with yesterday's file.
-const ASSET_V = "4";
+const ASSET_V = "7";
 
 const CFG = {
   silenceMs: 1400,      // stop after this much quiet, once speech started
@@ -99,7 +99,12 @@ async function api(path, opts) {
   const r = await fetch(path, opts);
   const ct = r.headers.get("content-type") || "";
   const body = ct.includes("json") ? await r.json() : await r.text();
-  if (!r.ok) throw new Error((body && body.error) || r.status);
+  if (!r.ok) {
+    const err = new Error((body && body.error) || r.status);
+    err.status = r.status;
+    err.body = body;              // callers need the reason, not only the number
+    throw err;
+  }
   return body;
 }
 async function stt(blob, mode, lang) {
@@ -428,20 +433,37 @@ function acceptName(name) {
 async function doComplaint() {
   stepLabel(3, 5);
   setCaption("");
+  $("#run-hint").classList.remove("hide");
   await say("P01_GREET");
   let r = await listen({ mode: "translate", maxMs: CFG.maxLong });
+  $("#run-hint").classList.add("hide");
   if (r.empty || !r.transcript) {
     await say("P04_AGAIN");
     r = await listen({ mode: "translate", maxMs: CFG.maxLong });
   }
   if (r.empty || !r.transcript) {
-    setCaption("Type the complaint below."); card("complaint", true); return;
+    setCaption("Type the complaint below.");
+    card("complaint", true);
+    return;
   }
   if (HIST_RE.test(r.transcript)) return openHistory();   // "show my complaints"
   return structureAndConfirm(r.transcript);
 }
 
-async function structureAndConfirm(text, hint) {
+/* Nothing understood twice. Put the words we did get into the form and let the
+   user finish by hand instead of leaving the screen on an error. */
+function manualComplaint(text, why) {
+  setOrb("idle", "Type");
+  setState("");
+  setCaption(why && why.not_complaint
+    ? "This line takes civic complaints. Type yours below."
+    : "I could not read that. Type it below.");
+  if (text) $("#f-details").value = text;
+  card("complaint", true);
+}
+
+async function structureAndConfirm(text, hint, attempt) {
+  attempt = attempt || 0;
   setOrb("thinking", "Filling the form…");
   setCaption(text);
   let j;
@@ -451,9 +473,20 @@ async function structureAndConfirm(text, hint) {
       body: JSON.stringify({ text, lang: S.lang, hint: hint || "" })
     });
   } catch (e) {
-    setOrb("idle", "Error");
-    setState("could not read that: " + e.message, "err");
-    return;
+    setState("");
+    const why = (e && e.body) || {};
+    // "I need to go home" is not a complaint. Say what this line is for instead
+    // of pretending we misheard, and give the user one more try.
+    if (attempt < 1) {
+      setOrb("idle", why.not_complaint ? "Hmm" : "Again");
+      setCaption("");
+      await say(why.not_complaint ? "P35_NOT_COMPLAINT" : "P04_AGAIN");
+      const again = await listen({ mode: "translate", maxMs: CFG.maxLong });
+      if (again.transcript && !again.empty) {
+        return structureAndConfirm(again.transcript, hint, attempt + 1);
+      }
+    }
+    return manualComplaint(text, why);
   }
   S.complaint = j;
   S.rawText = text;

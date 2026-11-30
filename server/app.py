@@ -425,6 +425,8 @@ def structure(text, lang="en", hint=""):
     if "error" in stage_a:
         return stage_a
     gid = str(stage_a.get("group_id", "")).strip()
+    if not gid:                                      # the model found no complaint at all
+        return {"error": "I could not find a complaint in that", "not_complaint": True}
     group = next((c for c in cats if str(c["groupid"]) == gid), None)
     if not group:                                    # the model sometimes answers with the name
         group = next((c for c in cats if c["groupname"].strip().lower() == gid.lower()), None)
@@ -757,27 +759,29 @@ class H(BaseHTTPRequestHandler):
             fn = "clip." + (fields.get("ext") or "webm")
             out = sarvam_stt(blob, fn, fields.get("ctype") or "audio/webm",
                              fields.get("lang") or "unknown", fields.get("mode") or "translate")
-            return self.send(200 if "error" not in out else 502, out)
+            # 422, not 502: Cloudflare replaces 502 and 504 bodies with its own
+            # error page, which hides the reason from the app. 4xx passes through.
+            return self.send(200 if "error" not in out else 422, out)
         if u.path == "/api/structure":
             try:
                 req = json.loads(raw or b"{}")
             except Exception:
                 return self.send(400, {"error": "bad json"})
             out = structure(req.get("text", ""), req.get("lang", "en"), req.get("hint", ""))
-            return self.send(200 if "error" not in out else 502, out)
+            return self.send(200 if "error" not in out else 422, out)
         if u.path == "/api/interpret":
             try:
                 req = json.loads(raw or b"{}")
             except Exception:
                 return self.send(400, {"error": "bad json"})
             out = interpret(req.get("kind", ""), req.get("text", ""), req.get("max"), req.get("lang", "en"))
-            return self.send(200 if "error" not in out else 502, out)
+            return self.send(200 if "error" not in out else 422, out)
         if u.path == "/api/tts":
             try:
                 req = json.loads(raw or b"{}")
                 blob = tts(req["text"], req.get("lang", "ta"))
             except Exception as e:
-                return self.send(502, {"error": str(e)})
+                return self.send(422, {"error": str(e)})
             return self.send(200, blob, "audio/mpeg")
         return self.send(404, {"error": "no such endpoint"})
 
