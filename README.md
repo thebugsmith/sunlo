@@ -89,7 +89,7 @@ prerender.py         rebuilds the audio assets when prompt text changes
 - **Microphone needs a secure context.** `http://localhost` counts as one, so
   running the container locally is enough. Opening the page from another machine
   over plain HTTP will hide the mic button, which is a browser rule, not a bug.
-- **Tamil is the default.** English and Hindi share the same flow and the same
+- **English is the default.** English and Hindi share the same flow and the same
   voice identity.
 - **No OTP, no mobile number.** The new portal form only needs a name; gender is
   skipped in this prototype, and both are asked once per device.

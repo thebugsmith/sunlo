@@ -6,7 +6,7 @@ const $$ = (s) => [...document.querySelectorAll(s)];
 
 // Bump together with the ?v= in index.html whenever js, css or a recorded line
 // changes, so Cloudflare cannot answer with yesterday's file.
-const ASSET_V = "12";
+const ASSET_V = "13";
 
 /* A phone knows where it stands. A computer asks wifi, which is a city block
    or a city out, and often says nothing at all, so the street step has to
@@ -717,15 +717,33 @@ async function askStreetName(attempt, alreadyAsked) {
   if (!picked) setCaption("Tap your street, or type to search.");
 }
 
+/* ArcGIS matches the whole string, so a spoken address walks off the end of it:
+   "Balamurugan Nagar First Street" finds nothing while "Balamurugan Nagar"
+   finds twelve. Strip the full stop the recogniser adds, then drop trailing
+   words until a query answers, and stop at two words. */
 async function searchStreets(q) {
-  setCaption("Searching for " + q + "…");
-  const d = await api("/pgr/api/streets/search?q=" + encodeURIComponent(q)).catch(() => null);
-  const list = (d && d.streets) || [];
-  if (!list.length) { setCaption("No street matched " + q + "."); return false; }
-  S.streets = list.slice(0, 6);
-  renderStreets();
+  const clean = String(q || "").replace(/[.,!?;:"'`]+$/g, "").replace(/^(in|at|on|near|the)\s+/i, "").trim();
+  const parts = clean.split(/\s+/).filter(Boolean);
+  if (!parts.length) return false;
+  const tries = [];
+  for (let n = Math.min(parts.length, 6); n >= 2; n--) tries.push(parts.slice(0, n).join(" "));
+  tries.push(parts[0]);
+  for (const t of tries.slice(0, 4)) {
+    if (t.length < 3) continue;
+    setCaption("Searching for " + t + "…");
+    const d = await api("/pgr/api/streets/search?q=" + encodeURIComponent(t)).catch(() => null);
+    const list = (d && d.streets) || [];
+    if (!list.length) continue;
+    S.streets = list.slice(0, 6);
+    renderStreets();
+    setOrb("idle", "Pick");
+    return true;
+  }
+  S.streets = [];                    // stale rows from the last search would lie
+  $("#street-list").innerHTML = "";
   setOrb("idle", "Pick");
-  return true;
+  setCaption("No street matched " + clean + ". Type it below.");
+  return false;
 }
 
 /* The list is on screen and numbered. Ask for a number twice, then give up and
