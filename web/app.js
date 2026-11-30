@@ -6,7 +6,18 @@ const $$ = (s) => [...document.querySelectorAll(s)];
 
 // Bump together with the ?v= in index.html whenever js, css or a recorded line
 // changes, so Cloudflare cannot answer with yesterday's file.
-const ASSET_V = "8";
+const ASSET_V = "9";
+
+/* A phone knows where it stands. A computer asks wifi, which is a city block
+   or a city out, and often says nothing at all, so the street step has to
+   fall back to a name search. Say that up front instead of looking broken. */
+const IS_PHONE = (() => {
+  const ua = navigator.userAgent || "";
+  if (/Android|iPhone|iPad|iPod|IEMobile|Opera Mini|Windows Phone/i.test(ua)) return true;
+  if (navigator.userAgentData && typeof navigator.userAgentData.mobile === "boolean")
+    return navigator.userAgentData.mobile;
+  return matchMedia("(hover: none)").matches && matchMedia("(pointer: coarse)").matches;
+})();
 
 const CFG = {
   silenceMs: 1400,      // stop after this much quiet, once speech started
@@ -294,7 +305,7 @@ function geo() {
     navigator.geolocation.getCurrentPosition(
       (p) => done(res, { lat: p.coords.latitude, lng: p.coords.longitude }),
       (e) => done(rej, e),
-      { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 });
+      { enableHighAccuracy: IS_PHONE, timeout: 10000, maximumAge: 30000 });
   });
 }
 
@@ -318,6 +329,19 @@ async function paintPerms() {
       st.onchange = () => markPerm(key, st.state === "granted");
     } catch (e) { /* Firefox and Safari do not expose camera or mic state */ }
   }
+}
+
+/* One tip, two sentences, the same opener on both: a phone is the good case,
+   a laptop has no GPS, so its street is found by name rather than by fix. */
+function paintDevice() {
+  const note = $("#device-note");
+  if (IS_PHONE) {
+    note.textContent = "Phones work best: the mic, camera and location are all there. " +
+      "Turn GPS on before you start, it makes the street step instant.";
+    return;
+  }
+  note.innerHTML = "<b>Phones work best.</b> A computer's location is a rough guess from wifi, " +
+    "so on a laptop you pick your street by name. The mic and camera still work.";
 }
 
 async function giveAccess() {
@@ -550,9 +574,11 @@ function locationOff() {
   markPerm("geo", false);
   $("#loc-off").classList.remove("hide");
   $("#street-list").innerHTML = "";
-  $("#loc-hint").textContent = S.geoErr && S.geoErr.code === 1
-    ? "It is blocked for this site. Allow it in the browser, then tap."
-    : "Turn on GPS so I can find your street, then tap Detect location.";
+  $("#loc-hint").textContent = !IS_PHONE
+    ? "A computer's location comes from wifi and is often wrong. Search for your street below, or tap to try anyway."
+    : (S.geoErr && S.geoErr.code === 1
+      ? "It is blocked for this site. Allow it in the browser, then tap."
+      : "Turn on GPS so I can find your street, then tap Detect location.");
   setOrb("idle", "GPS");
   setCaption("");
   say("P34_LOC_OFF").catch(() => {});
@@ -599,7 +625,9 @@ async function loadStreets() {
     }
   }
   if (!list.length) {
-    setCaption("No street found near you. Search below, or tap one.");
+    setCaption(!IS_PHONE
+      ? "Location on a computer is a rough guess. Search for your street below."
+      : "No street found near you. Search below, or tap one.");
     setOrb("idle", "Pick");
     return;
   }
@@ -808,6 +836,7 @@ function boot() {
   $("#again").onclick = () => { resetAll(); show("run"); startFlow(); };
 
   paintPerms();     // paint the three marks before anything is tapped
+  paintDevice();    // phones get a nudge, laptops get told why GPS will not help
 
   // returning visitor with permission already granted: skip the consent screen
   if (navigator.permissions && navigator.permissions.query) {
