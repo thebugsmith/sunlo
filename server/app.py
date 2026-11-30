@@ -761,7 +761,10 @@ class H(BaseHTTPRequestHandler):
         if not str(target).startswith(str(base.resolve())) or not target.is_file():
             return self.send(404, "not found", "text/plain")
         ctype = mimetypes.guess_type(str(target))[0] or "application/octet-stream"
-        extra = {"Cache-Control": "public, max-age=31536000"} if path.startswith(("/audio/", "/media/")) else {}
+        extra = {"Cache-Control": "public, max-age=31536000"} if path.startswith(("/audio/", "/media/")) else {
+            # Cloudflare otherwise applies its own four hour TTL to .js and .css,
+            # which serves a stale app after a deploy.
+            "Cache-Control": "no-cache"}
         self.send(200, target.read_bytes(), ctype, extra)
 
 

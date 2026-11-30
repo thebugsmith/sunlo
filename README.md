@@ -9,6 +9,7 @@ docker compose up --build
 ```
 
 Then open **http://localhost:3000**. That is the app, not a splash page.
+The same app also runs live at **https://voiceapp.thebugsmith.site**.
 
 ## No .env needed
 

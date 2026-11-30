@@ -50,9 +50,17 @@ button.wide { width: 100%; display: block; }
 button:disabled { opacity: .5; }
 
 .needs { list-style: none; padding: 0; margin: 10px 0 4px; }
-.needs li { padding: 10px 0; border-top: 1px solid var(--line); display: flex; gap: 10px; align-items: baseline; }
+.needs li { padding: 10px 0; border-top: 1px solid var(--line); display: flex; gap: 10px; align-items: center; }
 .needs li b { min-width: 96px; }
 .needs li span { color: var(--dim); font-size: 15px; }
+.mark { font-style: normal; width: 22px; flex: 0 0 22px; text-align: center; font-size: 20px; line-height: 1; }
+.mark.warn { color: #d09a2a; }
+.mark.ok { color: #4f9d69; }
+.legend { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 13px; color: var(--dim); margin: 6px 0 0; }
+.legend .mark { width: auto; flex: 0 0 auto; font-size: 16px; }
+.legend .dot { color: #cbb9a6; }
+.notice { background: #fdf1d8; border: 1px solid #efd39a; border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+.notice p { margin: 0 0 12px; color: #6b5636; font-size: 15px; }
 .tip { margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: var(--butter); color: #6b5636; font-size: 15px; }
 .perm-list { list-style: none; padding: 0; margin: 8px 0 0; font-size: 14px; color: var(--dim); }
 .perm-list li { padding: 3px 0; }

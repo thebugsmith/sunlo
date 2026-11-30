@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#fbf6ef">
 <title>Chennai PGR Voice</title>
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/style.css?v=3">
 </head>
 <body>
 
@@ -17,11 +17,13 @@
 
   <div class="card">
     <p>This app talks and listens. It needs three things:</p>
-    <ul class="needs">
-      <li><b>Microphone</b><span>to hear your complaint</span></li>
-      <li><b>Location</b><span>to find your street</span></li>
-      <li><b>Camera</b><span>for a photo of the problem</span></li>
+    <ul class="needs" id="needs">
+      <li data-perm="mic"><i class="mark warn" aria-hidden="true">⚠</i><b>Microphone</b><span>to hear your complaint</span></li>
+      <li data-perm="geo"><i class="mark warn" aria-hidden="true">⚠</i><b>Location</b><span>to find your street</span></li>
+      <li data-perm="cam"><i class="mark warn" aria-hidden="true">⚠</i><b>Camera</b><span>for a photo of the problem</span></li>
     </ul>
+    <p class="legend"><i class="mark warn" aria-hidden="true">⚠</i> not allowed yet
+      <span class="dot">·</span> <i class="mark ok" aria-hidden="true">✓</i> ready</p>
     <p class="tip">Turn GPS on before you start. It makes the street step instant.</p>
   </div>
 
@@ -92,6 +94,10 @@
 
   <!-- streets -->
   <div id="card-street" class="card hide">
+    <div id="loc-off" class="notice hide">
+      <p><b>Location is off.</b> <span id="loc-hint">Turn on GPS so I can find your street, then tap Detect location.</span></p>
+      <button id="detect-loc" class="primary wide">Detect location</button>
+    </div>
     <ol id="street-list" class="streets"></ol>
     <div class="row">
       <input id="street-q" placeholder="Search a street" class="grow">
@@ -138,7 +144,7 @@
   <button id="again" class="primary big wide">New complaint</button>
 </section>
 
-<script src="/intent.js"></script>
-<script src="/app.js"></script>
+<script src="/intent.js?v=3"></script>
+<script src="/app.js?v=3"></script>
 </body>
 </html>

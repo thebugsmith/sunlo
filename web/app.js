@@ -15,7 +15,7 @@ const CFG = {
 
 const S = {
   lang: null, profile: { name: "" }, cats: [], complaint: null,
-  streets: [], street: null, photo: null, coords: null,
+  streets: [], street: null, photo: null, coords: null, geoErr: null,
   micStream: null, camStream: null, ac: null,
   listening: false, spoke: false, step: 0, manual: false,
   device: "", lastSpoken: ""
@@ -279,6 +279,28 @@ function geo() {
   });
 }
 
+/* The three rows on the consent screen carry a live state: a green check when
+   the browser has already granted it, a warning triangle when it has not. The
+   query API lets us paint the truth before the user taps anything, and again
+   when they grant it from inside the browser. */
+const PERM_NAMES = { mic: "microphone", geo: "geolocation", cam: "camera" };
+function markPerm(key, ok) {
+  const el = document.querySelector(`#needs li[data-perm="${key}"] .mark`);
+  if (!el) return;
+  el.textContent = ok ? "✓" : "⚠";
+  el.classList.toggle("ok", !!ok);
+  el.classList.toggle("warn", !ok);
+}
+async function paintPerms() {
+  for (const [key, name] of Object.entries(PERM_NAMES)) {
+    try {
+      const st = await navigator.permissions.query({ name });
+      markPerm(key, st.state === "granted");
+      st.onchange = () => markPerm(key, st.state === "granted");
+    } catch (e) { /* Firefox and Safari do not expose camera or mic state */ }
+  }
+}
+
 async function giveAccess() {
   const btn = $("#give-access");
   btn.disabled = true;
@@ -291,17 +313,22 @@ async function giveAccess() {
     });
     rows.push(["Microphone", true, "allowed"]);
   } catch (e) { rows.push(["Microphone", false, humanErr(e)]); }
+  markPerm("mic", !!S.micStream);
 
+  let camOk = false;
   try {
     const c = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } } });
     c.getTracks().forEach((t) => t.stop());
+    camOk = true;
     rows.push(["Camera", true, "allowed"]);
   } catch (e) { rows.push(["Camera", false, humanErr(e)]); }
+  markPerm("cam", camOk);
 
   try {
     S.coords = await geo();
     rows.push(["Location", true, `${S.coords.lat.toFixed(4)}, ${S.coords.lng.toFixed(4)}`]);
   } catch (e) { rows.push(["Location", false, e.code === 1 ? "blocked" : "GPS off"]); }
+  markPerm("geo", !!S.coords);
 
   $("#perm-list").innerHTML = rows.map(([n, ok, why]) =>
     `<li class="${ok ? "yes" : "no"}">${ok ? "✓" : "✗"} ${n}: ${why}</li>`).join("");
@@ -315,7 +342,7 @@ async function giveAccess() {
   show("standby");
   $("#standby-state").textContent = S.coords
     ? "Location is ready. Tap the circle."
-    : "Tap the circle. We will ask for location again when needed.";
+    : "Location is off. Tap the circle, and turn on GPS at the street step.";
 }
 
 /* ------------------------------------------------------------ flow */
@@ -463,15 +490,57 @@ function fillSubtypes(gid) {
 async function doLocation() {
   stepLabel(4, 5);
   card("street", true);
+  setOrb("idle", "Pick");
+  setCaption("Finding your street…");
+  if (!S.coords) { try { S.coords = await geo(); } catch (e) { S.geoErr = e; } }
+  if (!S.coords) return locationOff();
+  await loadStreets();
+}
+
+/* No fix. Say it, show the button, and wait: the only way out of a GPS that
+   was off at the start is to ask the browser again after the user turns it on. */
+function locationOff() {
+  markPerm("geo", false);
+  $("#loc-off").classList.remove("hide");
+  $("#street-list").innerHTML = "";
+  $("#loc-hint").textContent = S.geoErr && S.geoErr.code === 1
+    ? "It is blocked for this site. Allow it in the browser, then tap."
+    : "Turn on GPS so I can find your street, then tap Detect location.";
+  setOrb("idle", "GPS");
+  setCaption("");
+  say("P34_LOC_OFF").catch(() => {});
+}
+
+async function detectLocation() {
+  const b = $("#detect-loc");
+  b.disabled = true;
+  b.textContent = "Detecting…";
+  setCaption("Getting your location…");
+  S.coords = null;
+  try { S.coords = await geo(); } catch (e) { S.geoErr = e; }
+  b.disabled = false;
+  b.textContent = "Detect location";
+  if (!S.coords) {
+    const denied = S.geoErr && (S.geoErr.code === 1 || S.geoErr.name === "NotAllowedError" ||
+      /denied/i.test(S.geoErr.message || ""));
+    $("#loc-hint").textContent = denied
+      ? "It is blocked for this site. Allow it in the browser, then tap again."
+      : "Still no fix. Check that GPS is on, then tap again.";
+    setCaption("");
+    return;
+  }
+  markPerm("geo", true);
+  $("#loc-off").classList.add("hide");
+  await loadStreets();
+}
+
+async function loadStreets() {
   setCaption("Finding your street…");
   let list = [];
-  if (!S.coords) { try { S.coords = await geo(); } catch (e) {} }
-  if (S.coords) {
-    try {
-      const d = await api(`/pgr/api/streets?lat=${S.coords.lat}&lng=${S.coords.lng}`);
-      list = d.streets || [];
-    } catch (e) {}
-  }
+  try {
+    const d = await api(`/pgr/api/streets?lat=${S.coords.lat}&lng=${S.coords.lng}`);
+    list = d.streets || [];
+  } catch (e) {}
   if (!list.length && S.complaint && S.complaint.location_text) {
     const words = S.complaint.location_text.replace(/[^\p{L}\s]/gu, " ").trim().split(/\s+/).filter(Boolean);
     for (const n of [3, 2, 1]) {                     // 3 words is often too strict for ArcGIS
@@ -483,7 +552,7 @@ async function doLocation() {
     }
   }
   if (!list.length) {
-    setCaption("No GPS street found. Search below, or tap one.");
+    setCaption("No street found near you. Search below, or tap one.");
     setOrb("idle", "Pick");
     return;
   }
@@ -638,8 +707,9 @@ async function submit() {
 
 /* ------------------------------------------------------------ wiring */
 function resetAll() {
-  S.complaint = null; S.street = null; S.streets = []; S.photo = null;
+  S.complaint = null; S.street = null; S.streets = []; S.photo = null; S.coords = null; S.geoErr = null;
   $("#photo-prev").classList.add("hide");
+  $("#loc-off").classList.add("hide");
   ["name", "complaint", "street", "photo"].forEach((c) => card(c, false));
   $("#name-input").value = ""; $("#f-details").value = "";
   setCaption(""); setState("");
@@ -671,10 +741,13 @@ function boot() {
     const d = await api("/pgr/api/streets/search?q=" + encodeURIComponent(q)).catch(() => null);
     if (d && (d.streets || []).length) { S.streets = d.streets.slice(0, 6); renderStreets(); }
   };
+  $("#detect-loc").onclick = detectLocation;
   $("#cam-start").onclick = startCamera;
   $("#shoot").onclick = shoot;
   $("#photo-file").onchange = (e) => photoFromFile(e.target.files[0]);
   $("#again").onclick = () => { resetAll(); show("run"); startFlow(); };
+
+  paintPerms();     // paint the three marks before anything is tapped
 
   // returning visitor with permission already granted: skip the consent screen
   if (navigator.permissions && navigator.permissions.query) {

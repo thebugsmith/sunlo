@@ -1,11 +1,38 @@
 {
   "_comment": "Every line the app speaks on its own, per language. Rendered once at build time by prerender.py into assets/audio/<lang>/<ID>.mp3. Nothing here is synthesized at runtime.",
-  "languages": ["en", "ta", "hi"],
+  "languages": [
+    "en",
+    "ta",
+    "hi"
+  ],
   "voice": {
-    "ta": {"model": "bulbul:v3", "speaker": "roopa", "why": "v4 Flash has no female Tamil persona; v3 roopa verified ta-IN by STT round trip"},
-    "hi": {"model": "bulbul:v4-flash", "speaker": "roopa_hi_conversational", "why": "native v4 Roopa persona for Hindi"},
-    "en": {"model": "bulbul:v4-flash", "speaker": "roopa_en_conversational", "why": "native v4 Roopa persona for Indian English"},
-    "fallbacks": {"ta": ["ishita", "priya"], "hi": ["roopa_hi_narration"], "en": ["simran_en_customer"]}
+    "ta": {
+      "model": "bulbul:v3",
+      "speaker": "roopa",
+      "why": "v4 Flash has no female Tamil persona; v3 roopa verified ta-IN by STT round trip"
+    },
+    "hi": {
+      "model": "bulbul:v4-flash",
+      "speaker": "roopa_hi_conversational",
+      "why": "native v4 Roopa persona for Hindi"
+    },
+    "en": {
+      "model": "bulbul:v4-flash",
+      "speaker": "roopa_en_conversational",
+      "why": "native v4 Roopa persona for Indian English"
+    },
+    "fallbacks": {
+      "ta": [
+        "ishita",
+        "priya"
+      ],
+      "hi": [
+        "roopa_hi_narration"
+      ],
+      "en": [
+        "simran_en_customer"
+      ]
+    }
   },
   "prompts": {
     "P00_LANG": {
@@ -162,6 +189,11 @@
       "en": "To see your complaints, tap My past complaints, or say show my complaints.",
       "ta": "உங்க புகார்களை பார்க்க, மை பாஸ்ட் காம்ப்ளெயிண்ட்ஸ் பட்டனை அழுத்துங்க.",
       "hi": "अपनी शिकायतें देखने के लिए, माय पास्ट कंप्लेंट्स बटन दबाइए।"
+    },
+    "P34_LOC_OFF": {
+      "en": "Location is off. Turn on GPS, then tap Detect location.",
+      "ta": "லொகேஷன் ஆஃப்ல இருக்கு. ஜிபிஎஸ் ஆன் பண்ணி, டிடெக்ட் லொகேஷன் பட்டனை அழுத்துங்க.",
+      "hi": "लोकेशन बंद है। जीपीएस चालू करके डिटेक्ट लोकेशन बटन दबाइए।"
     }
   }
 }

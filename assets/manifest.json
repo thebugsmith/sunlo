@@ -30,6 +30,7 @@
  "en/P31_HISTORY": "c15a417108a046d6",
  "en/P32_NO_HISTORY": "a73a4e436dc77ce1",
  "en/P33_HISTORY_HELP": "687ba31b2ad43e4b",
+ "en/P34_LOC_OFF": "018b399018513a3b",
  "hi/P00_LANG": "e26fb5621ef4eb62",
  "hi/P01_GREET": "a33bf396af75714b",
  "hi/P02_LISTEN": "edb2ceaadc9d7578",
@@ -61,6 +62,7 @@
  "hi/P31_HISTORY": "b72d2fe35d1646b9",
  "hi/P32_NO_HISTORY": "dec86a47f3188541",
  "hi/P33_HISTORY_HELP": "523fb70ba0a5ea20",
+ "hi/P34_LOC_OFF": "6a5ef5571ab0799b",
  "ta/P00_LANG": "313fe5e32fee4bb0",
  "ta/P01_GREET": "8df3a39dc97951c2",
  "ta/P02_LISTEN": "d8dad9f7140005ed",
@@ -91,5 +93,6 @@
  "ta/P30_NAME_CONFIRM": "9f4f896a02bc8762",
  "ta/P31_HISTORY": "d5c2ae0416e89a9a",
  "ta/P32_NO_HISTORY": "68a3953fe3ea07ba",
- "ta/P33_HISTORY_HELP": "d18739c53388c588"
+ "ta/P33_HISTORY_HELP": "d18739c53388c588",
+ "ta/P34_LOC_OFF": "8ceb544b5a39f2b1"
 }
