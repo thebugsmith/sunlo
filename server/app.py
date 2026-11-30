@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-PGR voice server. Serves the PWA, keeps a local SQLite of what was filed, and
+Sunlo server. Serves the PWA, keeps a local SQLite of what was filed, and
 either answers the keyed AI calls itself (SARVAM_API_KEY present) or forwards
 them to the hosted backend in VOICE_BACKEND. Starts with no .env at all.
 
@@ -151,7 +151,7 @@ def forward(path, body, ctype):
     domain can be the fallback.
     """
     headers = {"Content-Type": ctype or "application/octet-stream",
-               "User-Agent": "PGR-Voice/1.0",   # Cloudflare blocks the default Python UA
+               "User-Agent": "Sunlo/1.0",   # Cloudflare blocks the default Python UA
                "Accept": "application/json, audio/mpeg, */*"}
     if VOICE_TOKEN:
         headers["X-Voice-Token"] = VOICE_TOKEN
@@ -478,7 +478,7 @@ def interpret(kind, text, mx=None, lang="en"):
     ck = (kind, text.lower(), mx)
     if ck in _INTERP_CACHE:
         return _INTERP_CACHE[ck]
-    system = ("You interpret one short spoken answer given to a Chennai voice complaint assistant. "
+    system = ("You interpret one short spoken answer given to Sunlo, a civic complaint assistant. "
               "The text may be an English translation of Tamil or Hindi speech, and may be noisy. "
               "Answer with JSON only, never explain.")
     if kind == "yesno":
@@ -834,7 +834,7 @@ if __name__ == "__main__":
         srv.socket = ctx.wrap_socket(srv.socket, server_side=True)
         scheme = "https"
     mode = "local keys" if has_keys() else ("proxy -> " + ", ".join(VOICE_BACKENDS) if VOICE_BACKENDS else "NO KEYS")
-    print("PGR voice server on %s://%s:%d  [%s]" % (scheme, HOST, PORT, mode), flush=True)
+    print("Sunlo on %s://%s:%d  [%s]" % (scheme, HOST, PORT, mode), flush=True)
     print("data: %s   api_only: %s   gemini: %s" % (DATA, API_ONLY, GEMINI_MODEL), flush=True)
     if scheme == "https":
         print("self-signed cert: phones must tap Advanced > Proceed once")

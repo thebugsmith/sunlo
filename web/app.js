@@ -1,4 +1,4 @@
-/* Chennai PGR voice PWA — hands free flow.
+/* Sunlo, hands free voice flow.
    Speak, it listens. It speaks, you answer. Only the consent and start are taps. */
 
 const $ = (s) => document.querySelector(s);

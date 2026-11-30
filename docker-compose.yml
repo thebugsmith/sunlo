@@ -1,8 +1,8 @@
 services:
-  voiceapp:
+  sunlo:
     build: .
-    image: pgr-voice:latest
-    container_name: pgr-voice
+    image: sunlo:latest
+    container_name: sunlo
     ports:
       - "3000:3000"
     environment:
@@ -16,8 +16,8 @@ services:
       # Optional. Set to https://gccservices.in to file into the real portal.
       PGR_UPSTREAM: ${PGR_UPSTREAM:-}
     volumes:
-      - pgr-data:/app/data
+      - sunlo-data:/app/data
     restart: unless-stopped
 
 volumes:
-  pgr-data:
+  sunlo-data:
