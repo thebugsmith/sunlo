@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PGR inbox</title>
+<link rel="stylesheet" href="/style.css">
+<style>
+  body { max-width: 1100px; }
+  .bar { display: flex; gap: 10px; align-items: center; margin: 10px 0 18px; flex-wrap: wrap; }
+  .bar h1 { margin: 0; font-size: 22px; }
+  .bar .sp { flex: 1; }
+  .rowc { border: 1px solid var(--line); border-radius: 16px; background: var(--card); padding: 14px; margin-bottom: 12px; display: flex; gap: 14px; box-shadow: var(--shadow); }
+  .rowc img.ph { width: 92px; height: 92px; object-fit: cover; border-radius: 12px; flex: 0 0 92px; background: #f6eadf; }
+  .rowc .no { font-family: ui-monospace, Menlo, monospace; color: var(--accent); font-size: 13px; }
+  .rowc .ti { font-weight: 700; margin: 2px 0 4px; }
+  .rowc .de { color: #6b5a4b; font-size: 14px; }
+  .rowc .me { color: var(--dim); font-size: 13px; margin-top: 6px; }
+  .tag { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--dim); margin-right: 6px; }
+  .empty { color: var(--dim); padding: 40px 0; text-align: center; }
+</style>
+</head>
+<body>
+
+<div class="bar">
+  <h1>Complaint inbox</h1>
+  <span class="sp"></span>
+  <input id="q" placeholder="search number, street, name, title" style="max-width:320px">
+  <button id="reload" class="primary">Refresh</button>
+</div>
+<p class="sub" id="count"></p>
+
+<div id="list"></div>
+
+<script>
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+async function load() {
+  const q = document.querySelector("#q").value.trim();
+  const url = "/pgr/api/complaints?limit=200" + (q ? "&q=" + encodeURIComponent(q) : "");
+  const d = await fetch(url).then((r) => r.json()).catch(() => ({ complaints: [] }));
+  const list = document.querySelector("#list");
+  document.querySelector("#count").textContent = `${d.count || 0} complaints in the local database`;
+  if (!(d.complaints || []).length) {
+    list.innerHTML = '<p class="empty">Nothing filed yet.</p>';
+    return;
+  }
+  list.innerHTML = d.complaints.map((c) => `
+    <div class="rowc">
+      ${c.photo ? `<img class="ph" src="/media/${esc(c.photo)}" alt="">` : `<div class="ph"></div>`}
+      <div style="flex:1;min-width:0">
+        <div class="no">${esc(c.complaintNumber)} · ${esc(c.createdAt)}</div>
+        <div class="ti">${esc(c.title)}</div>
+        <div class="de">${esc(c.details)}</div>
+        <div class="me">
+          <span class="tag">${esc(c.street)}</span>
+          <span class="tag">street id ${esc(c.streetId)}</span>
+          <span class="tag">${esc(c.name)}</span>
+          ${c.landmark ? `<span class="tag">${esc(c.landmark)}</span>` : ""}
+        </div>
+        <div class="me">device ${esc((c.device || "").slice(0, 8))} · ${esc(c.lat)}, ${esc(c.lng)}</div>
+      </div>
+    </div>`).join("");
+}
+
+document.querySelector("#reload").onclick = load;
+document.querySelector("#q").addEventListener("keydown", (e) => { if (e.key === "Enter") load(); });
+let t;
+document.querySelector("#q").addEventListener("input", () => { clearTimeout(t); t = setTimeout(load, 300); });
+load();
+</script>
+</body>
+</html>

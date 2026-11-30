@@ -1,0 +1,167 @@
+{
+  "_comment": "Every line the app speaks on its own, per language. Rendered once at build time by prerender.py into assets/audio/<lang>/<ID>.mp3. Nothing here is synthesized at runtime.",
+  "languages": ["en", "ta", "hi"],
+  "voice": {
+    "ta": {"model": "bulbul:v3", "speaker": "roopa", "why": "v4 Flash has no female Tamil persona; v3 roopa verified ta-IN by STT round trip"},
+    "hi": {"model": "bulbul:v4-flash", "speaker": "roopa_hi_conversational", "why": "native v4 Roopa persona for Hindi"},
+    "en": {"model": "bulbul:v4-flash", "speaker": "roopa_en_conversational", "why": "native v4 Roopa persona for Indian English"},
+    "fallbacks": {"ta": ["ishita", "priya"], "hi": ["roopa_hi_narration"], "en": ["simran_en_customer"]}
+  },
+  "prompts": {
+    "P00_LANG": {
+      "en": "Welcome. Which language would you like? Tamil, Hindi, or English.",
+      "ta": "வணக்கம். எந்த மொழியில் பேசணும்? தமிழ், இந்தி அல்லது இங்கிலிஷ்.",
+      "hi": "नमस्ते। आप कौन सी भाषा में बात करना चाहेंगे? तमिल, हिंदी या अंग्रेज़ी।"
+    },
+    "P01_GREET": {
+      "en": "Tell me what the problem is.",
+      "ta": "சொல்லுங்க, என்ன பிரச்சனை?",
+      "hi": "बताइए, क्या समस्या है?"
+    },
+    "P02_LISTEN": {
+      "en": "Go ahead, I am listening.",
+      "ta": "சொல்லுங்க, கேட்டுக்கிட்டு இருக்கேன்.",
+      "hi": "बोलिए, मैं सुन रही हूँ।"
+    },
+    "P03_THINK": {
+      "en": "One moment.",
+      "ta": "ஒரு நிமிஷம்.",
+      "hi": "एक मिनट।"
+    },
+    "P04_AGAIN": {
+      "en": "Sorry, I did not catch that. Please say it again.",
+      "ta": "மன்னிக்கவும், புரியல. இன்னொரு முறை சொல்லுங்க.",
+      "hi": "माफ़ कीजिए, समझ नहीं आया। फिर से बोलिए।"
+    },
+    "P05_WHERE": {
+      "en": "Where is this problem? Say the street name, or tap the map.",
+      "ta": "பிரச்சனை எந்த தெரு அல்லது ஏரியாவில்? தெரு பேரு சொல்லுங்க, இல்லை மேப்பில அழுத்துங்க.",
+      "hi": "यह समस्या किस गली या इलाके में है? गली का नाम बोलिए, या नक्शे पर दबाइए।"
+    },
+    "P06_DETAIL": {
+      "en": "Tell me a little more detail.",
+      "ta": "இன்னும் கொஞ்சம் விவரமா சொல்லுங்க.",
+      "hi": "थोड़ा और विस्तार से बताइए।"
+    },
+    "P07_PHOTO": {
+      "en": "You can add a photo if you like. Tap the button below, or skip.",
+      "ta": "வேணும்னா போட்டோ சேர்க்கலாம். கீழே பட்டனை அழுத்துங்க, இல்லை தவிர்க்கலாம்.",
+      "hi": "चाहें तो फोटो जोड़ सकते हैं। नीचे बटन दबाइए, या छोड़ दीजिए।"
+    },
+    "P08_STREETS": {
+      "en": "I found these streets. Which one is yours?",
+      "ta": "இந்த தெருக்கள் கிடைச்சிருக்கு. எது உங்க தெரு?",
+      "hi": "मुझे ये गलियाँ मिली हैं। इनमें से कौन सी है?"
+    },
+    "P09_CONFIRM": {
+      "en": "This is what I will file. Say yes to submit, or no to change something.",
+      "ta": "நான் இதை பதிவு செய்யப் போறேன். சரின்னா ஆமா, மாத்தணும்னா இல்லை சொல்லுங்க.",
+      "hi": "मैं यह दर्ज करने जा रही हूँ। सही है तो हाँ बोलिए, बदलना है तो नहीं।"
+    },
+    "P10_NAME": {
+      "en": "First, your name and gender. You only need to do this once.",
+      "ta": "முதல்ல உங்க பேரு, பாலினம் சொல்லுங்க. இது ஒரே ஒரு தடவை தான்.",
+      "hi": "पहले अपना नाम और लिंग बताइए। यह सिर्फ़ एक बार करना है।"
+    },
+    "P11_SUBMIT": {
+      "en": "Submitting your complaint. Please wait.",
+      "ta": "புகார் பதிவாகுது. கொஞ்சம் காத்திருங்க.",
+      "hi": "शिकायत दर्ज हो रही है। थोड़ा इंतज़ार कीजिए।"
+    },
+    "P12_DONE": {
+      "en": "Your complaint is registered. The complaint number is on the screen.",
+      "ta": "உங்க புகார் பதிவாகிடுச்சு. புகார் எண் திரையில இருக்கு.",
+      "hi": "आपकी शिकायत दर्ज हो गई। शिकायत नंबर स्क्रीन पर है।"
+    },
+    "P13_FAIL": {
+      "en": "Sorry, the complaint could not be filed. We can try again.",
+      "ta": "மன்னிக்கவும், புகார் பதிவாகல. மறுபடியும் முயற்சி பண்ணலாம்.",
+      "hi": "माफ़ कीजिए, शिकायत दर्ज नहीं हो सकी। फिर से कोशिश कर सकते हैं।"
+    },
+    "P14_THANKS": {
+      "en": "Thank you. Your complaint has reached the Corporation.",
+      "ta": "நன்றி. உங்க புகார் மாநகராட்சிக்கு போய்சேர்ந்தது.",
+      "hi": "धन्यवाद। आपकी शिकायत निगम तक पहुँच गई है।"
+    },
+    "P15_AGAIN": {
+      "en": "Do you want to report anything else?",
+      "ta": "வேற ஏதாவது சொல்லணுமா?",
+      "hi": "कुछ और बताना है?"
+    },
+    "P16_MIC": {
+      "en": "Tap the mic button below to speak.",
+      "ta": "பேச கீழே மைக் பட்டனை அழுத்துங்க.",
+      "hi": "बोलने के लिए नीचे माइक बटन दबाइए।"
+    },
+    "P17_CHECK": {
+      "en": "Please check the details on the screen.",
+      "ta": "திரையில இருக்கிற விவரங்களை பாருங்க.",
+      "hi": "स्क्रीन पर लिखी जानकारी देख लीजिए।"
+    },
+    "P18_NO_GPS": {
+      "en": "GPS is not available. Please say the street name.",
+      "ta": "ஜிபிஎஸ் கிடைக்கல. தெரு பேரு சொல்லுங்க.",
+      "hi": "जीपीएस नहीं मिल रहा। गली का नाम बोलिए।"
+    },
+    "P19_EDIT": {
+      "en": "What should I change? Tell me.",
+      "ta": "என்ன மாத்தணும்? சொல்லுங்க.",
+      "hi": "क्या बदलना है? बोलिए।"
+    },
+    "P21_MIC_DENIED": {
+      "en": "Microphone permission is needed. Please allow it in settings.",
+      "ta": "மைக் அனுமதி தேவை. செட்டிங்ஸ்ல அனுமதி கொடுங்க.",
+      "hi": "माइक की अनुमति चाहिए। सेटिंग्स में अनुमति दीजिए।"
+    },
+    "P22_SWITCHED": {
+      "en": "Okay, I will speak in English.",
+      "ta": "சரி, நான் தமிழ்ல பேசுறேன்.",
+      "hi": "ठीक है, मैं हिंदी में बोलूँगी।"
+    },
+    "P23_NAME": {
+      "en": "What can I call you? Please say your name.",
+      "ta": "உங்களை எப்படி அழைக்கணும்? உங்க பேரு சொல்லுங்க.",
+      "hi": "मैं आपको क्या बुलाऊँ? अपना नाम बताइए।"
+    },
+    "P25_STREET_NUM": {
+      "en": "Say the number next to your street. One, two, and so on.",
+      "ta": "திரையில இருக்கிற தெரு எண்ணை சொல்லுங்க. ஒண்ணு, ரெண்டு.",
+      "hi": "स्क्रीन पर जो गली का नंबर है, वह बोलिए। एक, दो।"
+    },
+    "P26_NUM_AGAIN": {
+      "en": "I did not catch the number. Say it again.",
+      "ta": "எண் சரியா கேட்கல. இன்னொரு முறை சொல்லுங்க.",
+      "hi": "नंबर ठीक से सुनाई नहीं दिया। फिर से बोलिए।"
+    },
+    "P27_PHOTO_TAP": {
+      "en": "Tap the button to take a picture.",
+      "ta": "போட்டோ எடுக்க கீழே பட்டனை அழுத்துங்க.",
+      "hi": "फोटो लेने के लिए नीचे बटन दबाइए।"
+    },
+    "P28_OK": {
+      "en": "Okay.",
+      "ta": "சரி.",
+      "hi": "ठीक है।"
+    },
+    "P30_NAME_CONFIRM": {
+      "en": "Is this correct? Say yes if it is right.",
+      "ta": "சரிதானே? சரின்னா ஆமா சொல்லுங்க.",
+      "hi": "सही है? सही है तो हाँ बोलिए।"
+    },
+    "P31_HISTORY": {
+      "en": "Here are your complaints.",
+      "ta": "இதோ உங்க புகார்கள்.",
+      "hi": "ये आपकी शिकायतें हैं।"
+    },
+    "P32_NO_HISTORY": {
+      "en": "I have no complaints from this phone yet.",
+      "ta": "இந்த போன்ல இருந்து இன்னும் புகார் இல்ல.",
+      "hi": "इस फोन से अभी कोई शिकायत नहीं है।"
+    },
+    "P33_HISTORY_HELP": {
+      "en": "To see your complaints, tap My past complaints, or say show my complaints.",
+      "ta": "உங்க புகார்களை பார்க்க, மை பாஸ்ட் காம்ப்ளெயிண்ட்ஸ் பட்டனை அழுத்துங்க.",
+      "hi": "अपनी शिकायतें देखने के लिए, माय पास्ट कंप्लेंट्स बटन दबाइए।"
+    }
+  }
+}

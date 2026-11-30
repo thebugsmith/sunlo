@@ -1,0 +1,14 @@
+.env
+.env.*
+!.env.example
+certs/
+out/
+data/pgr.db
+data/media/
+data/audio-cache/
+data/complaints.jsonl
+data/complaints.log
+data/counter.txt
+data/counter.lock
+__pycache__/
+*.pyc

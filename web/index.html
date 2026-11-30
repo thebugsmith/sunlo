@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fbf6ef">
+<title>Chennai PGR Voice</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+<!-- 1. consent -->
+<section id="screen-consent">
+  <h1>Voice complaint</h1>
+  <p class="sub">Chennai Corporation, by voice</p>
+
+  <div class="card">
+    <p>This app talks and listens. It needs three things:</p>
+    <ul class="needs">
+      <li><b>Microphone</b><span>to hear your complaint</span></li>
+      <li><b>Location</b><span>to find your street</span></li>
+      <li><b>Camera</b><span>for a photo of the problem</span></li>
+    </ul>
+    <p class="tip">Turn GPS on before you start. It makes the street step instant.</p>
+  </div>
+
+  <div class="card">
+    <p><b>We do not store your data.</b> Your complaint is sent to the Corporation
+    complaint portal. Voice is transcribed in the cloud only to fill the form.</p>
+  </div>
+
+  <button id="give-access" class="primary big wide">Give access</button>
+  <p class="state" id="perm-state">Choose <b>Allow</b>, and tick “remember this decision” if your browser offers it.</p>
+  <ul class="perm-list" id="perm-list"></ul>
+</section>
+
+<!-- 2. standby -->
+<section id="screen-standby" class="hide">
+  <p class="lead">Ready.</p>
+  <p class="sub">Tap start once. After that you only speak.</p>
+  <button id="start" class="orb-btn" aria-label="Start">
+    <svg viewBox="0 0 24 24" width="52" height="52" aria-hidden="true">
+      <path fill="currentColor" d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V22h2v-3.08A7 7 0 0 0 19 12h-2Z"/>
+    </svg>
+  </button>
+  <p class="state center" id="standby-state"></p>
+  <button id="my-complaints" class="ghost wide" style="margin-top:26px">My past complaints</button>
+</section>
+
+<!-- 3. the running flow -->
+<section id="screen-run" class="hide">
+  <div class="topbar">
+    <span class="pill" id="langpill">EN</span>
+    <span class="step" id="stepno"></span>
+  </div>
+
+  <div id="orbwrap">
+    <div id="orb"><span class="ring"></span><span class="ring r2"></span>
+      <svg viewBox="0 0 24 24" width="36" height="36" aria-hidden="true">
+        <path fill="currentColor" d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V22h2v-3.08A7 7 0 0 0 19 12h-2Z"/>
+      </svg>
+    </div>
+    <p id="orbtext">Ready</p>
+  </div>
+
+  <p id="caption" class="caption"></p>
+
+  <!-- name -->
+  <div id="card-name" class="card hide">
+    <label>Your name</label>
+    <input id="name-input" autocomplete="name" maxlength="60">
+    <div class="row" style="margin-top:8px">
+      <button id="name-ok" class="primary grow">That is me</button>
+      <button id="name-retry" class="ghost">Say again</button>
+    </div>
+  </div>
+
+  <!-- complaint -->
+  <div id="card-complaint" class="card hide">
+    <label>Complaint type</label>
+    <select id="f-group"></select>
+    <label>Sub type</label>
+    <select id="f-subtype"></select>
+    <label>Details</label>
+    <textarea id="f-details" maxlength="900"></textarea>
+    <div class="row" style="margin-top:8px">
+      <button id="cmp-ok" class="primary grow">Correct</button>
+      <button id="cmp-retry" class="ghost">Change</button>
+    </div>
+  </div>
+
+  <!-- streets -->
+  <div id="card-street" class="card hide">
+    <ol id="street-list" class="streets"></ol>
+    <div class="row">
+      <input id="street-q" placeholder="Search a street" class="grow">
+      <button id="street-search" class="ghost">Find</button>
+    </div>
+  </div>
+
+  <!-- photo -->
+  <div id="card-photo" class="card hide">
+    <video id="cam" playsinline muted></video>
+    <div class="row" style="margin-top:10px">
+      <button id="shoot" class="primary grow">Take picture</button>
+      <button id="cam-start" class="ghost hide">Start camera</button>
+    </div>
+    <label class="filelabel">or choose a file
+      <input type="file" id="photo-file" accept="image/jpeg,image/jpg,image/png" capture="environment">
+    </label>
+    <img id="photo-prev" class="thumb hide" alt="">
+  </div>
+
+  <button id="manual" class="ghost wide hide">Type instead</button>
+  <p class="state" id="run-state"></p>
+</section>
+
+<!-- 4. history -->
+<section id="screen-history" class="hide">
+  <div class="topbar">
+    <span class="pill">MINE</span>
+    <span class="step" id="hist-count"></span>
+  </div>
+  <h2>Your complaints</h2>
+  <ul id="hist-list" class="hist"></ul>
+  <p class="state" id="hist-empty"></p>
+  <button id="hist-back" class="primary wide" style="margin-top:12px">New complaint</button>
+</section>
+
+<!-- 5. done -->
+<section id="screen-done" class="hide">
+  <div class="card center">
+    <h2>Registered</h2>
+    <p class="big-num mono" id="complaint-no">-</p>
+    <p class="state" id="done-sub"></p>
+  </div>
+  <button id="again" class="primary big wide">New complaint</button>
+</section>
+
+<script src="/intent.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>

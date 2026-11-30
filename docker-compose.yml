@@ -1,0 +1,23 @@
+services:
+  voiceapp:
+    build: .
+    image: pgr-voice:latest
+    container_name: pgr-voice
+    ports:
+      - "3000:3000"
+    environment:
+      # Keyed AI calls are forwarded here. The backend holds the API keys, so
+      # the app starts with no .env file.
+      VOICE_BACKEND: "${VOICE_BACKEND:-https://voiceapp.thebugsmith.site,https://thebugsmith.site/voice-api}"
+      VOICE_TOKEN: ${VOICE_TOKEN:-}
+      # Optional. Set these to run fully local instead of using the backend.
+      SARVAM_API_KEY: ${SARVAM_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      # Optional. Set to https://gccservices.in to file into the real portal.
+      PGR_UPSTREAM: ${PGR_UPSTREAM:-}
+    volumes:
+      - pgr-data:/app/data
+    restart: unless-stopped
+
+volumes:
+  pgr-data:
