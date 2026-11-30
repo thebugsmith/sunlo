@@ -12,3 +12,5 @@ data/counter.txt
 data/counter.lock
 __pycache__/
 *.pyc
+# screenshots taken while testing; the PWA icons under web/ are tracked on purpose
+/live-*.png
