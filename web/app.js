@@ -6,7 +6,7 @@ const $$ = (s) => [...document.querySelectorAll(s)];
 
 // Bump together with the ?v= in index.html whenever js, css or a recorded line
 // changes, so Cloudflare cannot answer with yesterday's file.
-const ASSET_V = "9";
+const ASSET_V = "10";
 
 /* A phone knows where it stands. A computer asks wifi, which is a city block
    or a city out, and often says nothing at all, so the street step has to
@@ -18,6 +18,11 @@ const IS_PHONE = (() => {
     return navigator.userAgentData.mobile;
   return matchMedia("(hover: none)").matches && matchMedia("(pointer: coarse)").matches;
 })();
+
+// set while a recording runs, so typing can stop the mic; see stopListening()
+let listenAbort = null;
+// bumped on every keystroke, so a late answer can tell it was typed over
+let typeStamp = 0;
 
 const CFG = {
   silenceMs: 1400,      // stop after this much quiet, once speech started
@@ -139,6 +144,7 @@ function listen(opts = {}) {
     rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
 
     let closed = false;
+    let cancelled = false;
     const ac = S.ac;
     const src = ac.createMediaStreamSource(S.micStream);
     const an = ac.createAnalyser(); an.fftSize = 1024;
@@ -172,8 +178,10 @@ function listen(opts = {}) {
 
     rec.onstop = async () => {
       S.listening = false;
+      listenAbort = null;
       closed = true;
       try { src.disconnect(); } catch (e) {}
+      if (cancelled) return resolve({ cancelled: true });
       const blob = new Blob(chunks, { type: rec.mimeType || "audio/webm" });
       if (!S.spoke || blob.size < 2500) return resolve({ empty: true });
       setOrb("thinking", "Thinking…");
@@ -189,9 +197,18 @@ function listen(opts = {}) {
     };
 
     rec.start(120);
+    listenAbort = () => { cancelled = true; if (rec.state === "recording") rec.stop(); };
     beep(560);
     tick();
   });
+}
+
+/* Somebody started typing, or tapped a row: get the mic out of the way and let
+   the pending listen() resolve as cancelled instead of waiting for a timeout. */
+function stopListening() {
+  const a = listenAbort;
+  listenAbort = null;
+  if (a) a();
 }
 
 async function ask(id, opts = {}) {
@@ -632,31 +649,97 @@ async function loadStreets() {
     return;
   }
   S.streets = list.slice(0, 6);
-  renderStreets();
+  if (S.streets.length) renderStreets();
   setOrb("idle", "Pick");
   if (S.streets.length === 1) {                 // nothing to choose, just take it
     setCaption(S.streets[0].road_name);
     return pickStreet(0);
   }
-  setCaption("Say the number of your street.");
-  await say("P25_STREET_NUM");
-  let r = await listen({ mode: "transcribe", lang: S.lang });
-  let n = parseNumber(r.transcript, S.streets.length);
-  if (n == null) {
-    const j = await interpret("number", r.transcript, S.streets.length);
-    n = j.number;
+  return askStreetName(0);
+}
+
+/* Three ways to name a street: say it, say a number from the list on screen, or
+   type. Saying a name searches ArcGIS and shows what matched, then the number
+   is asked for the same way it always was. */
+async function askStreetName(attempt) {
+  setOrb("idle", "Pick");
+  setCaption(S.streets.length
+    ? "Tap a street, say its number, or type a name."
+    : (!IS_PHONE
+      ? "Location on a computer is a rough guess. Say the name, or type it below."
+      : "No street found near you. Say the name, or type it below."));
+  const stamp = typeStamp;
+  const r = await ask("P36_STREET_NAME", { mode: "translate" });
+  if (!r || r.cancelled || typeStamp !== stamp) return;   // they typed instead
+  const said = (r.transcript || "").trim();
+  if (!said) { setCaption("Tap your street, or type to search."); return; }
+
+  const n = parseNumber(said, Math.max(S.streets.length, 6));
+  if (n && S.streets[n - 1]) return pickStreet(n - 1);
+
+  const found = await searchStreets(said);
+  if (!found) {
+    if (attempt < 1) return askStreetName(attempt + 1);
+    setCaption("Type the street name below.");   // say(empty) would loop
+    return;
   }
-  if (!n || !S.streets[n - 1]) {
-    await say("P26_NUM_AGAIN");
-    r = await listen({ mode: "transcribe", lang: S.lang });
-    n = parseNumber(r.transcript, S.streets.length);
+  const picked = await numberFromVoice();
+  if (!picked) setCaption("Tap your street, or type to search.");
+}
+
+async function searchStreets(q) {
+  setCaption("Searching for " + q + "…");
+  const d = await api("/pgr/api/streets/search?q=" + encodeURIComponent(q)).catch(() => null);
+  const list = (d && d.streets) || [];
+  if (!list.length) { setCaption("No street matched " + q + "."); return false; }
+  S.streets = list.slice(0, 6);
+  renderStreets();
+  setOrb("idle", "Pick");
+  return true;
+}
+
+/* The list is on screen and numbered. Ask for a number twice, then give up and
+   leave it to a tap. Returns true when a street was taken. */
+async function numberFromVoice() {
+  for (let tries = 0; tries < 2; tries++) {
+    const stamp = typeStamp;
+    const r = await ask(tries ? "P26_NUM_AGAIN" : "P25_STREET_NUM", { mode: "transcribe", lang: S.lang });
+    if (r && r.cancelled) return false;
+    if (typeStamp !== stamp) return false;          // typing took over, leave the list
+    const said = (r && r.transcript || "").trim();
+    if (!said) continue;
+    let n = parseNumber(said, S.streets.length);
     if (n == null) {
-      const j = await interpret("number", r.transcript, S.streets.length);
+      const j = await interpret("number", said, S.streets.length);
       n = j.number;
     }
+    if (n && S.streets[n - 1]) { await pickStreet(n - 1); return true; }
   }
-  if (n && S.streets[n - 1]) return pickStreet(n - 1);
-  setCaption("Tap the street below.");
+  return false;
+}
+
+/* Typing wins over talking. The first keystroke or a tap in the box stops the
+   mic, and the matches follow as they type, so Find is only a fallback. */
+function wireStreetSearch() {
+  const input = $("#street-q");
+  let timer = null;
+  const run = async () => {
+    clearTimeout(timer);
+    const q = input.value.trim();
+    if (q.length < 3) return;
+    if (await searchStreets(q)) setCaption("Tap your street below.");
+  };
+  input.oninput = () => {
+    stopListening();
+    typeStamp++;
+    setOrb("idle", "Pick");
+    clearTimeout(timer);
+    if (input.value.trim().length < 3) return;
+    timer = setTimeout(run, 350);
+  };
+  input.onfocus = () => { stopListening(); typeStamp++; setOrb("idle", "Pick"); };
+  input.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); run(); } };
+  $("#street-search").onclick = run;
 }
 
 function renderStreets() {
@@ -666,6 +749,7 @@ function renderStreets() {
 }
 
 async function pickStreet(i) {
+  stopListening();
   S.street = S.streets[i];
   $$("#street-list li").forEach((el, k) => el.classList.toggle("on", k === i));
   setCaption(`${S.street.road_name}`);
@@ -824,11 +908,8 @@ function boot() {
   $("#cmp-ok").onclick = () => { card("complaint", false); doLocation(); };
   $("#cmp-retry").onclick = () => { card("complaint", false); doName(); };
   $("#f-group").onchange = (e) => fillSubtypes(e.target.value);
-  $("#street-search").onclick = async () => {
-    const q = $("#street-q").value.trim(); if (q.length < 3) return;
-    const d = await api("/pgr/api/streets/search?q=" + encodeURIComponent(q)).catch(() => null);
-    if (d && (d.streets || []).length) { S.streets = d.streets.slice(0, 6); renderStreets(); }
-  };
+  $("#street-search").onclick = null;
+  wireStreetSearch();
   $("#detect-loc").onclick = detectLocation;
   $("#cam-start").onclick = startCamera;
   $("#shoot").onclick = shoot;
