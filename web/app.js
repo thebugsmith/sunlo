@@ -4,6 +4,10 @@
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
 
+// Bump together with the ?v= in index.html whenever js, css or a recorded line
+// changes, so Cloudflare cannot answer with yesterday's file.
+const ASSET_V = "4";
+
 const CFG = {
   silenceMs: 1400,      // stop after this much quiet, once speech started
   minMs: 700,
@@ -81,7 +85,9 @@ async function say(id, lang) {
   setOrb("speaking", "Speaking…");
   S.lastSpoken = PROMPTS[id] ? PROMPTS[id][l] : "";
   try {
-    await playUrl(`/audio/${l}/${id}.mp3`);
+    // ASSET_V is part of the URL so a re-recorded line is never served from the
+    // edge cache, which holds audio for a year.
+    await playUrl(`/audio/${l}/${id}.mp3?v=${ASSET_V}`);
   } catch (e) {
     await speakDynamic(PROMPTS[id] ? PROMPTS[id][l] : "", l);
   }
@@ -697,7 +703,9 @@ async function submit() {
     show("done");
     setOrb("idle", "Done");
     await say("P12_DONE");
-    setTimeout(() => say("P14_THANKS"), 1500);
+    await say("P14_THANKS");
+    await new Promise((res) => setTimeout(res, 2200));   // let the number be read
+    if (!$("#screen-done").classList.contains("hide")) backToReady(r.complaintNumber);
   } catch (e) {
     setOrb("idle", "Failed");
     setCaption("Submit failed: " + e.message);
@@ -706,6 +714,17 @@ async function submit() {
 }
 
 /* ------------------------------------------------------------ wiring */
+/* After the final line the app goes back to the mic page by itself, so the next
+   complaint starts from the same place without hunting for a button. */
+function backToReady(no) {
+  resetAll();
+  show("standby");
+  $("#start").disabled = false;
+  $("#standby-state").textContent = no
+    ? `Complaint ${no} filed. Tap the circle to report another.`
+    : "Tap the circle to report another.";
+}
+
 function resetAll() {
   S.complaint = null; S.street = null; S.streets = []; S.photo = null; S.coords = null; S.geoErr = null;
   $("#photo-prev").classList.add("hide");
