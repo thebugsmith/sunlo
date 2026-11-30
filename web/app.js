@@ -380,7 +380,7 @@ function paintDevice() {
   const note = $("#device-note");
   if (IS_PHONE) {
     note.textContent = "Phones work best: the mic, camera and location are all there. " +
-      "Turn GPS on before you start, it makes the street step instant.";
+      "Turn GPS on before you start, it makes the street selection process smooth.";
     return;
   }
   note.innerHTML = "<b>Phones work best.</b> A computer's location is a rough guess from wifi, " +

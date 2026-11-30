@@ -1,8 +1,10 @@
 # Sunlo
 
-File a Chennai Corporation (GCC) complaint by speaking, in Tamil, Hindi or English.
+File a civic complaint by speaking, in Tamil, Hindi or English.
 A PWA talks to a small Python server, which fills the portal's form with the
 spoken complaint: category, sub type, title, details, street and photo.
+
+Currently supported: Chennai Corporation (GCC).
 
 ```bash
 docker compose up --build
@@ -89,10 +91,8 @@ prerender.py         rebuilds the audio assets when prompt text changes
 - **Microphone needs a secure context.** `http://localhost` counts as one, so
   running the container locally is enough. Opening the page from another machine
   over plain HTTP will hide the mic button, which is a browser rule, not a bug.
-- **English is the default.** English and Hindi share the same flow and the same
-  voice identity.
+- **English is the default language.**
 - **No OTP, no mobile number.** The new portal form only needs a name; gender is
   skipped in this prototype, and both are asked once per device.
 - If the page loads but the transcript never appears, the hosted backend is
-  unreachable: check `curl http://localhost:3000/healthz`, then either set the
-  keys in `.env` or restore the backend.
+  unreachable: check `curl http://localhost:3000/healthz`

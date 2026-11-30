@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#fbf6ef">
 <title>Sunlo</title>
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="stylesheet" href="/style.css?v=13">
+<link rel="stylesheet" href="/style.css?v=14">
 </head>
 <body>
 
@@ -16,7 +16,7 @@
   <p class="sub">Chennai Corporation, by voice</p>
 
   <div class="card">
-    <p>This app talks and listens. It needs three things:</p>
+    <p>This app talks and listens (only when it prompts you to speak, not all the time). It needs three things:</p>
     <ul class="needs" id="needs">
       <li data-perm="mic"><i class="mark warn" aria-hidden="true">⚠</i><b>Microphone</b><span>to hear your complaint</span></li>
       <li data-perm="geo"><i class="mark warn" aria-hidden="true">⚠</i><b>Location</b><span>to find your street</span></li>
@@ -40,9 +40,9 @@
 <!-- 2. standby -->
 <section id="screen-standby" class="hide">
   <p class="lead">Ready.</p>
-  <p class="sub">Tap start once. After that you only speak.</p>
+  <p class="sub">Tap the microphone button to start</p>
   <div class="card tips">
-    <p><b>When it asks,</b> tell your problem in your own words.</p>
+    <p><b>When it asks,</b> describe the problem naturally in your own words.</p>
     <p><b>To look back,</b> say “show my past complaints”.</p>
   </div>
   <button id="start" class="orb-btn" aria-label="Start">
@@ -158,7 +158,7 @@
   <button id="again" class="primary big wide">New complaint</button>
 </section>
 
-<script src="/intent.js?v=13"></script>
-<script src="/app.js?v=13"></script>
+<script src="/intent.js?v=14"></script>
+<script src="/app.js?v=14"></script>
 </body>
 </html>
