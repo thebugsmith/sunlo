@@ -196,9 +196,9 @@
       "hi": "अपनी शिकायतें देखने के लिए, माय पास्ट कंप्लेंट्स बटन दबाइए।"
     },
     "P34_LOC_OFF": {
-      "en": "Location is off. Turn on GPS, then tap Detect location.",
-      "ta": "லொகேஷன் ஆஃப்ல இருக்கு. ஜிபிஎஸ் ஆன் பண்ணி, டிடெக்ட் லொகேஷன் பட்டனை அழுத்துங்க.",
-      "hi": "लोकेशन बंद है। जीपीएस चालू करके डिटेक्ट लोकेशन बटन दबाइए।"
+      "en": "I could not read your location. Say the name of your street, or type it below.",
+      "ta": "உங்க லொகேஷன் கிடைக்கல. தெரு பேரை சொல்லுங்க, இல்லை கீழே டைப் பண்ணுங்க.",
+      "hi": "आपकी लोकेशन नहीं मिली। सड़क का नाम बोलिए, या नीचे टाइप कीजिए।"
     },
     "P35_NOT_COMPLAINT": {
       "en": "I can only file civic complaints. Tell me about garbage, water, street lights, or roads.",

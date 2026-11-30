@@ -273,6 +273,32 @@
     return null;
   }
 
+  /* ------------------------------------------------------- language switch */
+  /* "change the language to tamil", "english me baat karo", "talk in hindi".
+     A language word plus a switch cue, short, in any of the three languages.
+     Deliberately strict: a complaint can mention a language ("the signboard is
+     in Tamil only") without wanting a different one. */
+  var SWITCH_WORDS = ["change", "changed", "switch", "switched", "convert", "talk", "speak",
+                      "speaking", "baat", "bolo", "boliye", "bol", "karo", "kardo", "badal",
+                      "badlo", "bhasha", "bhasa", "language", "translate"];
+  var SWITCH_STEMS = ["மாற்ற", "பேச", "பாஷை", "மொழி", "बदल", "बोल", "करो", "भाषा"];
+
+  function langSwitch(text) {
+    var t = norm(text);
+    if (!t) return null;
+    if (t.split(" ").length > 8) return null;
+    var want = language(t);
+    if (!want) return null;
+    var padded = " " + t + " ", i;
+    for (i = 0; i < SWITCH_WORDS.length; i++) {
+      if (padded.indexOf(" " + SWITCH_WORDS[i] + " ") >= 0) return want;
+    }
+    for (i = 0; i < SWITCH_STEMS.length; i++) {
+      if (t.indexOf(SWITCH_STEMS[i]) >= 0) return want;
+    }
+    return null;
+  }
+
   /* ---------------------------------------------------------------- name */
   var NAME_FILLER = ["hi", "hello", "hey", "um", "umm", "uh", "uhh", "so", "okay", "ok",
                      "yes", "yeah", "well", "actually", "just", "my", "the"];
@@ -330,7 +356,8 @@
     return { name: t, clean: words.length <= 3 };
   }
 
-  var api = { yesNo: yesNo, number: number, language: language, name: name,
+  var api = { yesNo: yesNo, number: number, language: language, langSwitch: langSwitch,
+              name: name,
               _norm: norm, _fold: fold, _lev: lev, _phon: phon };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   root.Intent = api;

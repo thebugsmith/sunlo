@@ -6,7 +6,7 @@ const $$ = (s) => [...document.querySelectorAll(s)];
 
 // Bump together with the ?v= in index.html whenever js, css or a recorded line
 // changes, so Cloudflare cannot answer with yesterday's file.
-const ASSET_V = "10";
+const ASSET_V = "11";
 
 /* A phone knows where it stands. A computer asks wifi, which is a city block
    or a city out, and often says nothing at all, so the street step has to
@@ -99,6 +99,8 @@ async function speakDynamic(text, lang) {
 async function say(id, lang) {
   const l = lang || S.lang || "en";
   setOrb("speaking", "Speaking…");
+  S.lastPromptId = id;             // so a language switch can ask the same question again
+  S.lastPromptAt = Date.now();
   S.lastSpoken = PROMPTS[id] ? PROMPTS[id][l] : "";
   try {
     // ASSET_V is part of the URL so a re-recorded line is never served from the
@@ -192,6 +194,11 @@ function listen(opts = {}) {
         if (wordOverlap(r.transcript, S.lastSpoken) > 0.55 && !opts._retry) {
           return resolve(await listen({ ...opts, _retry: true }));
         }
+        // "change the language to tamil", said at any step that expects a short
+        // answer. Free text steps pass noSwitch, a complaint can name a language.
+        if (await maybeSwitchLanguage(r.transcript, opts)) {
+          return resolve(await listen({ ...opts, lang: opts.lang ? S.lang : opts.lang, _switched: true }));
+        }
         resolve(r);
       } catch (e) { resolve({ error: e.message }); }
     };
@@ -201,6 +208,21 @@ function listen(opts = {}) {
     beep(560);
     tick();
   });
+}
+
+/* A short answer can also be a request to talk in another language. Switch,
+   ask the same question again in it, and let the caller listen once more.
+   Returns the new language code, or null when nothing changed. */
+async function maybeSwitchLanguage(text, opts) {
+  if (!opts || opts.noSwitch || opts._switched) return null;
+  const sw = Intent.langSwitch(text);
+  if (!sw || sw === S.lang) return null;
+  S.lang = sw;
+  try { localStorage.setItem("pgr.lang", sw); } catch (e) {}
+  setLangPill();
+  setCaption("");
+  if (S.lastPromptId && Date.now() - (S.lastPromptAt || 0) < 15000) await say(S.lastPromptId);
+  return sw;
 }
 
 /* Somebody started typing, or tapped a row: get the mic out of the way and let
@@ -484,11 +506,11 @@ async function doComplaint() {
   setCaption("");
   $("#run-hint").classList.remove("hide");
   await say("P01_GREET");
-  let r = await listen({ mode: "translate", maxMs: CFG.maxLong });
+  let r = await listen({ mode: "translate", maxMs: CFG.maxLong, noSwitch: true });
   $("#run-hint").classList.add("hide");
   if (r.empty || !r.transcript) {
     await say("P04_AGAIN");
-    r = await listen({ mode: "translate", maxMs: CFG.maxLong });
+    r = await listen({ mode: "translate", maxMs: CFG.maxLong, noSwitch: true });
   }
   if (r.empty || !r.transcript) {
     setCaption("Type the complaint below.");
@@ -530,7 +552,7 @@ async function structureAndConfirm(text, hint, attempt) {
       setOrb("idle", why.not_complaint ? "Hmm" : "Again");
       setCaption("");
       await say(why.not_complaint ? "P35_NOT_COMPLAINT" : "P04_AGAIN");
-      const again = await listen({ mode: "translate", maxMs: CFG.maxLong });
+      const again = await listen({ mode: "translate", maxMs: CFG.maxLong, noSwitch: true });
       if (again.transcript && !again.empty) {
         return structureAndConfirm(again.transcript, hint, attempt + 1);
       }
@@ -548,7 +570,7 @@ async function structureAndConfirm(text, hint, attempt) {
   if (verdict === true) { card("complaint", false); return doLocation(); }
   if (verdict === false) {
     await say("P19_EDIT");
-    const fix = await listen({ mode: "translate" });
+    const fix = await listen({ mode: "translate", noSwitch: true });
     if (fix.transcript) return structureAndConfirm(text + ". Correction: " + fix.transcript, text);
   }
   setCaption("Tap Correct, or say what to change.");
@@ -587,7 +609,7 @@ async function doLocation() {
 
 /* No fix. Say it, show the button, and wait: the only way out of a GPS that
    was off at the start is to ask the browser again after the user turns it on. */
-function locationOff() {
+async function locationOff() {
   markPerm("geo", false);
   $("#loc-off").classList.remove("hide");
   $("#street-list").innerHTML = "";
@@ -595,10 +617,12 @@ function locationOff() {
     ? "A computer's location comes from wifi and is often wrong. Search for your street below, or tap to try anyway."
     : (S.geoErr && S.geoErr.code === 1
       ? "It is blocked for this site. Allow it in the browser, then tap."
-      : "Turn on GPS so I can find your street, then tap Detect location.");
+      : "Turn on GPS and tap Detect location, or just say your street name.");
   setOrb("idle", "GPS");
-  setCaption("");
-  say("P34_LOC_OFF").catch(() => {});
+  // No fix is not a dead end any more: ask for the street name straight away and
+  // leave Detect location on screen for anyone who would rather use GPS.
+  await say("P34_LOC_OFF").catch(() => {});
+  return askStreetName(0, true);
 }
 
 async function detectLocation() {
@@ -661,7 +685,7 @@ async function loadStreets() {
 /* Three ways to name a street: say it, say a number from the list on screen, or
    type. Saying a name searches ArcGIS and shows what matched, then the number
    is asked for the same way it always was. */
-async function askStreetName(attempt) {
+async function askStreetName(attempt, alreadyAsked) {
   setOrb("idle", "Pick");
   setCaption(S.streets.length
     ? "Tap a street, say its number, or type a name."
@@ -669,7 +693,9 @@ async function askStreetName(attempt) {
       ? "Location on a computer is a rough guess. Say the name, or type it below."
       : "No street found near you. Say the name, or type it below."));
   const stamp = typeStamp;
-  const r = await ask("P36_STREET_NAME", { mode: "translate" });
+  const r = alreadyAsked
+    ? await listen({ mode: "translate" })     // the line we just said asked for it
+    : await ask("P36_STREET_NAME", { mode: "translate" });
   if (!r || r.cancelled || typeStamp !== stamp) return;   // they typed instead
   const said = (r.transcript || "").trim();
   if (!said) { setCaption("Tap your street, or type to search."); return; }
