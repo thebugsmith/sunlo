@@ -29,6 +29,24 @@ Nothing secret is in the image. To run the AI locally instead, copy
 `.env.example` to `.env` and fill in your own keys; when `SARVAM_API_KEY` is
 present the server stops forwarding and answers locally.
 
+## Who can call `/api/*`
+
+The keyed endpoints cost money, so they are gated in both modes:
+
+- **Server holding keys** (the hosted backend): a request must carry
+  `X-Voice-Token`, or come from the app's own page. A request with neither gets
+  401 before any provider is touched.
+- **Server without keys** (this container): same rule, then it forwards with the
+  token attached. It is not an open relay.
+- **No token configured on a backend:** it answers 503 instead of falling open.
+- **Limits:** `RATE_PER_MIN` per caller and `DAILY_CAP` for the day, with the
+  caller read from `CF-Connecting-IP` or the last `X-Forwarded-For` hop, never
+  the first one a client can write.
+
+The built-in token is a shared key, not a secret: it is in this repo because the
+container has to reach the backend with no setup. It stops scanners and casual
+abuse; the per-IP limit and the daily cap are the real ceiling.
+
 ## What to try
 
 1. Open the page, tap **Give access**, allow microphone, camera and location.
@@ -48,7 +66,7 @@ its photo, street, category and the spoken details. Data lives in the
 | Variable | Default | Purpose |
 |---|---|---|
 | `VOICE_BACKEND` | `https://voiceapp.thebugsmith.site` | where keyed AI calls are forwarded (comma separated list, first that answers wins) |
-| `VOICE_TOKEN` | empty | sent as `X-Voice-Token`, if the backend requires one |
+| `VOICE_TOKEN` | built in | sent as `X-Voice-Token`; the backend rejects calls without it |
 | `SARVAM_API_KEY` | empty | run STT/TTS locally instead of forwarding |
 | `GEMINI_API_KEY` | empty | run structuring locally |
 | `PGR_UPSTREAM` | empty | set to `https://gccservices.in` to file for real |

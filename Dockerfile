@@ -4,7 +4,8 @@ ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     PORT=3000 \
     HOST=0.0.0.0 \
-    VOICE_BACKEND="https://voiceapp.thebugsmith.site,https://thebugsmith.site/voice-api"
+    VOICE_BACKEND="https://voiceapp.thebugsmith.site,https://thebugsmith.site/voice-api" \
+    VOICE_TOKEN="c35e73dd18ec2e38aa75e0e34f328d6a52e9e52d"
 
 WORKDIR /app
 

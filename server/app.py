@@ -26,7 +26,7 @@ Static: / -> web/, /audio/ -> assets/audio/, /media/ -> data/media/
 
 stdlib only.    python3 server/app.py
 """
-import base64, fcntl, hashlib, json, mimetypes, os, re, shutil, socket, sqlite3, ssl, sys, threading, time
+import base64, fcntl, hashlib, hmac, ipaddress, json, mimetypes, os, re, shutil, socket, sqlite3, ssl, sys, threading, time
 import urllib.error, urllib.parse, urllib.request
 from email.parser import BytesParser
 from email.policy import default as email_policy
@@ -85,8 +85,44 @@ _RL_LOCK = threading.Lock()
 
 
 def client_ip(h):
-    xff = h.headers.get("X-Forwarded-For", "")
-    return xff.split(",")[0].strip() if xff else h.client_address[0]
+    """The caller's address, as far as the proxy chain can vouch for it.
+
+    Cloudflare overwrites CF-Connecting-IP at the edge, so that is the real
+    client when the request came through the tunnel. Otherwise take the LAST
+    X-Forwarded-For hop: Caddy appends the peer it actually saw, while every
+    hop to its left is whatever the caller chose to send.
+    """
+    cands = [(h.headers.get("CF-Connecting-IP") or "").strip(),
+             (h.headers.get("X-Forwarded-For") or "").split(",")[-1].strip()]
+    for c in cands:
+        try:
+            return str(ipaddress.ip_address(c))      # also stops junk keys in the limiter
+        except ValueError:
+            continue
+    return h.client_address[0]
+
+
+def token_ok(h):
+    """Compare in constant time, and treat an unset token as a refusal upstream."""
+    got = (h.headers.get("X-Voice-Token") or "").strip()
+    return bool(VOICE_TOKEN) and hmac.compare_digest(got, VOICE_TOKEN)
+
+
+def browser_ok(h):
+    """A same-origin call from our own page.
+
+    Browsers send Origin on POST and set Sec-Fetch-Site themselves, and page
+    script cannot forge either. That keeps a public, keyed UI usable by its own
+    visitors while turning back the scripts that scan for open relays.
+    """
+    host = (h.headers.get("Host") or "").split(":")[0].strip().lower()
+    origin = (h.headers.get("Origin") or "").strip()
+    if origin:
+        try:
+            return (urllib.parse.urlparse(origin).hostname or "").lower() == host
+        except ValueError:
+            return False
+    return (h.headers.get("Sec-Fetch-Site") or "").lower() in ("same-origin", "same-site")
 
 
 def rate_ok(ip):
@@ -641,7 +677,7 @@ class H(BaseHTTPRequestHandler):
         q = dict(urllib.parse.parse_qsl(u.query))
         p = u.path
         if p == "/healthz":
-            return self.send(200, {"ok": True, "keys": has_keys(),
+            return self.send(200, {"ok": True, "keys": has_keys(), "token": bool(VOICE_TOKEN),
                                    "mode": "local" if has_keys() else ("proxy" if VOICE_BACKENDS else "none"),
                                    "backends": VOICE_BACKENDS, "gemini": GEMINI_MODEL})
         if p == "/pgr/api/getComplaintCategories":
@@ -678,18 +714,25 @@ class H(BaseHTTPRequestHandler):
         raw = self.body()
         ctype = self.headers.get("Content-Type", "")
 
-        # keyed endpoints: run locally when we hold the keys, otherwise forward
+        # keyed endpoints: authenticate and limit before anything else, in every
+        # mode, so proxy mode cannot be used as a free relay to the backend
         if u.path.startswith("/api/"):
-            if not has_keys():
-                if not VOICE_BACKEND:
-                    return self.send(503, {"error": "no SARVAM_API_KEY and no VOICE_BACKEND configured"})
-                code, body, rct = forward(u.path, raw, ctype)
-                return self.send(code, body, rct)
-            if VOICE_TOKEN and self.headers.get("X-Voice-Token") != VOICE_TOKEN:
+            if API_ONLY:
+                # pure backend: machines only, so the token is the whole gate
+                if not VOICE_TOKEN:
+                    return self.send(503, {"error": "VOICE_TOKEN is not configured on this server"})
+                if not token_ok(self):
+                    return self.send(401, {"error": "bad or missing X-Voice-Token"})
+            elif not (token_ok(self) or browser_ok(self)):
                 return self.send(401, {"error": "bad or missing X-Voice-Token"})
             ok, why = rate_ok(client_ip(self))
             if not ok:
                 return self.send(429, {"error": why})
+            if not has_keys():
+                if not VOICE_BACKENDS:
+                    return self.send(503, {"error": "no SARVAM_API_KEY on this server"})
+                code, body, rct = forward(u.path, raw, ctype)
+                return self.send(code, body, rct)
 
         if u.path == "/pgr/api/register":
             fields, files = parse_body(ctype, raw)
